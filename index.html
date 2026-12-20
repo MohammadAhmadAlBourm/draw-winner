@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Draw random winners from an employee list, in English and Arabic.">
+    <meta name="theme-color" content="#0a3a2d">
+    <title>Draw Winner</title>
+
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
+
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/draw.css">
+
+    <!-- SheetJS for Excel Reading (patched releases are only published on cdn.sheetjs.com, not npm) -->
+    <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
+        integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"
+        crossorigin="anonymous"></script>
+    <script type="module" src="js/app.js"></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#main" data-i18n="app.skip">Skip to content</a>
+
+    <div class="app" id="app">
+
+        <header class="sidebar" id="sidebar">
+            <div class="brand">
+                <span class="brand__mark"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ticket"/></svg></span>
+                <span data-i18n="app.name">Draw Winner</span>
+            </div>
+
+            <nav class="nav" aria-label="Main" data-i18n-label="nav.label">
+                <ul>
+                    <li>
+                        <a class="nav__link" href="#draw" aria-current="page">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ticket"/></svg>
+                            <span data-i18n="nav.draw">Draw</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav__link" href="#winners">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#trophy"/></svg>
+                            <span data-i18n="nav.winners">Winners</span>
+                            <span class="nav__count" id="navWinners"></span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav__link" href="#employees">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#users"/></svg>
+                            <span data-i18n="nav.employees">Employees</span>
+                            <span class="nav__count" id="navEmployees"></span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <p class="sidebar__note" data-i18n="app.privacy">Your employee list stays in this browser. Nothing is uploaded.</p>
+        </header>
+
+        <main class="main" id="main" tabindex="-1">
+
+            <div class="topbar" id="topbar">
+                <div class="brand">
+                    <span class="brand__mark"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ticket"/></svg></span>
+                </div>
+
+                <h1 id="viewTitle" tabindex="-1">Draw</h1>
+
+                <button class="btn btn--secondary" id="presentButton" type="button" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#maximize"/></svg>
+                    <span class="btn__label" data-i18n="stage.present">Present full screen</span>
+                </button>
+
+                <fieldset class="segmented">
+                    <legend class="visually-hidden" data-i18n="app.language">Language</legend>
+                    <label class="segmented__option">
+                        <input type="radio" name="language" id="langEnglish" value="english" checked>
+                        <span lang="en">English</span>
+                    </label>
+                    <label class="segmented__option">
+                        <input type="radio" name="language" id="langArabic" value="arabic">
+                        <span lang="ar">العربية</span>
+                    </label>
+                </fieldset>
+            </div>
+
+            <!-- Draw -->
+            <div class="view view--draw" data-view="draw">
+
+                <section class="stage" id="stage" aria-label="Draw stage" data-i18n-label="stage.label">
+                    <button class="btn stage__exit" id="exitPresentButton" type="button">
+                        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#minimize"/></svg>
+                        <span data-i18n="stage.exit">Exit full screen</span>
+                    </button>
+
+                    <!-- Blank ticket: load the employee list -->
+                    <div class="ticket ticket--upload" id="uploadTicket">
+                        <div class="ticket__body">
+                            <div>
+                                <h2 class="ticket__title" data-i18n="upload.title">Add your employee list</h2>
+                                <p id="uploadHint" data-i18n="upload.hint">Choose an Excel or CSV file, or drop it here. 10 MB at most.</p>
+                            </div>
+                            <div>
+                                <input class="visually-hidden" type="file" id="excelFile" accept=".xlsx,.xls,.csv"
+                                    aria-describedby="uploadHint uploadError">
+                                <label class="btn btn--primary" for="excelFile">
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#upload"/></svg>
+                                    <span id="uploadLabel">Choose a file</span>
+                                </label>
+                            </div>
+                            <div role="alert" id="uploadError"></div>
+                        </div>
+                        <div class="ticket__stub">
+                            <h3 class="ticket__label" data-i18n="upload.columns">Columns it needs</h3>
+                            <ul lang="en">
+                                <li><bdi>Employee ID</bdi></li>
+                                <li><bdi>English Name</bdi></li>
+                                <li><bdi>Arabic Name</bdi></li>
+                            </ul>
+                            <a href="sample_employees.xlsx" download data-i18n="upload.sample">Get the sample file</a>
+                        </div>
+                    </div>
+
+                    <!-- The ticket in the drum, then in the winner's hand -->
+                    <div class="ticket ticket--draw" id="drawTicket" hidden>
+                        <div class="ticket__body">
+                            <div class="ticket__content">
+                                <p class="ticket__name" id="ticketName"></p>
+                                <p class="ticket__second" id="ticketSecond"></p>
+                            </div>
+                        </div>
+                        <div class="ticket__stub">
+                            <p class="ticket__label" data-i18n="stage.winner">Winner</p>
+                            <p class="ticket__order" id="ticketOrder"></p>
+                            <p class="ticket__id" id="ticketId"></p>
+                        </div>
+                    </div>
+
+                    <button class="btn btn--stage" id="drawButton" type="button" hidden disabled>Draw a winner</button>
+                    <p class="stage__status" id="stageStatus" hidden></p>
+                    <p class="visually-hidden" id="stageAnnouncer" role="status"></p>
+                </section>
+
+                <div class="view__content summary" id="summary" hidden>
+                    <section aria-labelledby="summaryTitle">
+                        <div class="summary__head">
+                            <h2 id="summaryTitle" data-i18n="summary.title">This draw</h2>
+                        </div>
+                        <dl class="counts">
+                            <div>
+                                <dt data-i18n="summary.total">Employees</dt>
+                                <dd id="totalEmployees">0</dd>
+                            </div>
+                            <div>
+                                <dt data-i18n="summary.remaining">Left in the draw</dt>
+                                <dd id="remainingEmployees">0</dd>
+                            </div>
+                            <div>
+                                <dt data-i18n="summary.winners">Winners</dt>
+                                <dd id="totalWinners">0</dd>
+                            </div>
+                        </dl>
+                        <div class="meter" id="drawMeter" role="img">
+                            <div class="meter__fill"></div>
+                        </div>
+                        <div class="list-file">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#file-spreadsheet"/></svg>
+                            <div class="list-file__text">
+                                <p class="list-file__name"><bdi id="fileName"></bdi></p>
+                                <p class="list-file__detail" id="fileDetail"></p>
+                            </div>
+                        </div>
+                        <div class="list-actions">
+                            <button class="btn btn--secondary" type="button" data-action="replace">
+                                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#upload"/></svg>
+                                <span data-i18n="list.replace">Replace list</span>
+                            </button>
+                            <button class="btn btn--danger-quiet" id="resetButton" type="button" data-action="reset">
+                                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#rotate-ccw"/></svg>
+                                <span data-i18n="list.reset">Reset</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section aria-labelledby="latestTitle">
+                        <div class="summary__head">
+                            <h2 id="latestTitle" data-i18n="summary.latest">Latest winners</h2>
+                            <button class="btn btn--secondary" id="exportButton" type="button" data-action="export">
+                                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg>
+                                <span data-i18n="list.export">Export winners</span>
+                            </button>
+                        </div>
+                        <ol class="latest" id="latestWinners"></ol>
+                        <p class="latest__empty" id="latestEmpty" data-i18n="summary.latestEmpty">Winners appear here as you draw them.</p>
+                        <a class="btn" id="seeAllWinners" href="#winners" data-i18n="summary.seeAll" hidden>See all winners</a>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Winners -->
+            <div class="view" data-view="winners" hidden>
+                <div class="view__content">
+                    <div class="view__intro" id="winnersIntro" hidden>
+                        <p id="winnersSummary"></p>
+                        <button class="btn btn--primary" type="button" data-action="export">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg>
+                            <span data-i18n="list.export">Export winners</span>
+                        </button>
+                    </div>
+                    <div id="winnersTable" hidden></div>
+                    <div class="panel empty" id="winnersEmpty">
+                        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#trophy"/></svg>
+                        <h2 data-i18n="winners.empty">No winners yet</h2>
+                        <p data-i18n="winners.emptyHint">Draw a winner and they will be listed here, ready to export.</p>
+                        <a class="btn btn--primary" href="#draw" data-i18n="winners.goToDraw">Go to the draw</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Employees -->
+            <div class="view" data-view="employees" hidden>
+                <div class="view__content">
+                    <div class="view__intro" id="employeesIntro" hidden>
+                        <p><bdi id="employeesFile"></bdi></p>
+                        <button class="btn btn--secondary" type="button" data-action="replace">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#upload"/></svg>
+                            <span data-i18n="list.replace">Replace list</span>
+                        </button>
+                    </div>
+                    <div id="employeesTable" hidden></div>
+                    <div class="panel empty" id="employeesEmpty">
+                        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#users"/></svg>
+                        <h2 data-i18n="employees.empty">No employee list loaded</h2>
+                        <p data-i18n="employees.emptyHint">Load an Excel or CSV file to see who is in the draw.</p>
+                        <button class="btn btn--primary" type="button" data-action="replace" data-i18n="upload.choose">Choose a file</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toasts" id="toasts" role="status"></div>
+</body>
+
+</html>
