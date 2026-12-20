@@ -3,266 +3,249 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Next-Gen Draw Winner Application - AI-Powered Random Selection">
-    <title>NEXUS Draw • 2026</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Draw random winners from an employee list, in English and Arabic.">
+    <meta name="theme-color" content="#0a3a2d">
+    <title>Draw Winner</title>
 
-    <!-- Favicon -->
-    <link rel="icon"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/draw.css">
 
-    <!-- Google Fonts - Ultra Modern 2026 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-        rel="stylesheet">
-
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="css/styles.css">
+    <!-- SheetJS for Excel Reading (patched releases are only published on cdn.sheetjs.com, not npm) -->
+    <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
+        integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"
+        crossorigin="anonymous"></script>
+    <script type="module" src="js/app.js"></script>
 </head>
 
 <body>
+    <a class="skip-link" href="#main" data-i18n="app.skip">Skip to content</a>
 
-    <!-- Animated Mesh Gradient Background -->
-    <div class="mesh-gradient"></div>
+    <div class="app" id="app">
 
-    <!-- Floating Particles -->
-    <div class="particles-container">
-        <div class="particle"></div>
-        <div class="particle"></div>
-        <div class="particle"></div>
-        <div class="particle"></div>
-        <div class="particle"></div>
-        <div class="particle"></div>
-        <div class="particle"></div>
-        <div class="particle"></div>
-    </div>
-
-    <!-- Main Container -->
-    <div class="app-container">
-
-        <!-- Header with Holographic Effect -->
-        <header class="app-header" data-aos="fade-down">
-            <div class="header-glow"></div>
-            <div class="logo-3d">
-                <div class="logo-ring"></div>
-                <div class="logo-core">
-                    <span class="logo-symbol">⚡</span>
-                </div>
+        <header class="sidebar" id="sidebar">
+            <div class="brand">
+                <span class="brand__mark"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ticket"/></svg></span>
+                <span data-i18n="app.name">Draw Winner</span>
             </div>
-            <h1 class="brand-title">
-                <span class="title-main">NEXUS</span>
-                <span class="title-sub">Draw Winner</span>
-            </h1>
-            <p class="brand-tagline">Powered by Quantum Randomization • 2026</p>
+
+            <nav class="nav" aria-label="Main" data-i18n-label="nav.label">
+                <ul>
+                    <li>
+                        <a class="nav__link" href="#draw" aria-current="page">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ticket"/></svg>
+                            <span data-i18n="nav.draw">Draw</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav__link" href="#winners">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#trophy"/></svg>
+                            <span data-i18n="nav.winners">Winners</span>
+                            <span class="nav__count" id="navWinners"></span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav__link" href="#employees">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#users"/></svg>
+                            <span data-i18n="nav.employees">Employees</span>
+                            <span class="nav__count" id="navEmployees"></span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <p class="sidebar__note" data-i18n="app.privacy">Your employee list stays in this browser. Nothing is uploaded.</p>
         </header>
 
-        <!-- Main Grid Layout -->
-        <main class="main-grid">
+        <main class="main" id="main" tabindex="-1">
 
-            <!-- Left Panel: Upload & Controls -->
-            <section class="panel panel-left" data-aos="fade-right">
-
-                <!-- Upload Zone -->
-                <div class="holo-card upload-card">
-                    <div class="card-shine"></div>
-                    <div class="card-content">
-                        <div class="card-header-modern">
-                            <span class="badge-pill">01</span>
-                            <h2 class="card-title-modern">Data Input</h2>
-                        </div>
-
-                        <div class="upload-zone" id="uploadArea">
-                            <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" class="file-input">
-                            <label for="excelFile" class="upload-content">
-                                <div class="upload-icon-modern">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
-                                    </svg>
-                                </div>
-                                <div class="upload-text-modern">
-                                    <p class="upload-title">Drop Excel File</p>
-                                    <p class="upload-desc">or click to browse</p>
-                                    <p class="upload-format">.XLSX • .XLS • .CSV</p>
-                                </div>
-                            </label>
-                        </div>
-
-                        <div id="fileInfo" class="file-success"></div>
-                    </div>
+            <div class="topbar" id="topbar">
+                <div class="brand">
+                    <span class="brand__mark"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ticket"/></svg></span>
                 </div>
 
-                <!-- Language Selector -->
-                <div class="holo-card lang-card" data-aos="fade-right" data-aos-delay="100">
-                    <div class="card-shine"></div>
-                    <div class="card-content">
-                        <div class="lang-selector">
-                            <label class="lang-label">Interface Language</label>
-                            <div class="lang-buttons">
-                                <input type="radio" name="language" id="langEnglish" value="english" checked>
-                                <label for="langEnglish" class="lang-btn">
-                                    <span class="lang-icon">🇬🇧</span>
-                                    <span class="lang-text">English</span>
-                                </label>
+                <h1 id="viewTitle" tabindex="-1">Draw</h1>
 
-                                <input type="radio" name="language" id="langArabic" value="arabic">
-                                <label for="langArabic" class="lang-btn">
-                                    <span class="lang-icon">🇦🇪</span>
-                                    <span class="lang-text">العربية</span>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <button class="btn btn--secondary" id="presentButton" type="button" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#maximize"/></svg>
+                    <span class="btn__label" data-i18n="stage.present">Present full screen</span>
+                </button>
 
-                <!-- Stats Dashboard -->
-                <div class="holo-card stats-card" data-aos="fade-right" data-aos-delay="200">
-                    <div class="card-shine"></div>
-                    <div class="card-content">
-                        <div class="stats-grid">
-                            <div class="stat-item">
-                                <div class="stat-icon-modern">👥</div>
-                                <div class="stat-details">
-                                    <div class="stat-value-modern" id="totalEmployees">0</div>
-                                    <div class="stat-label-modern">Total Pool</div>
-                                </div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-icon-modern">⚡</div>
-                                <div class="stat-details">
-                                    <div class="stat-value-modern" id="remainingEmployees">0</div>
-                                    <div class="stat-label-modern">Remaining</div>
-                                </div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-icon-modern">🏆</div>
-                                <div class="stat-details">
-                                    <div class="stat-value-modern" id="totalWinners">0</div>
-                                    <div class="stat-label-modern">Winners</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </section>
-
-            <!-- Center Panel: Draw Engine -->
-            <section class="panel panel-center" data-aos="zoom-in">
-
-                <!-- Draw Button -->
-                <div class="draw-engine">
-                    <div class="engine-glow"></div>
-                    <button id="drawButton" class="quantum-button" disabled>
-                        <span class="button-bg"></span>
-                        <span class="button-particles"></span>
-                        <span class="button-content">
-                            <span class="button-icon-modern">⚡</span>
-                            <span class="button-text">INITIATE DRAW</span>
-                        </span>
-                    </button>
-
-                    <!-- Winner Display Area -->
-                    <div id="winnerDisplay" class="winner-stage"></div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="action-bar" data-aos="fade-up">
-                    <button id="resetButton" class="action-btn reset-btn" disabled>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                            <path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                            <path d="M3 16v5h5" />
-                        </svg>
-                        <span>Reset</span>
-                    </button>
-                    <button id="exportButton" class="action-btn export-btn" disabled>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
-                        </svg>
-                        <span>Export</span>
-                    </button>
-                </div>
-
-            </section>
-
-            <!-- Right Panel: Results -->
-            <section class="panel panel-right" data-aos="fade-left">
-
-                <!-- Winners List -->
-                <div class="holo-card results-card">
-                    <div class="card-shine"></div>
-                    <div class="card-content">
-                        <div class="card-header-modern">
-                            <span class="badge-pill trophy">🏆</span>
-                            <h2 class="card-title-modern">Winners</h2>
-                        </div>
-                        <div id="winnersList" class="results-list"></div>
-                    </div>
-                </div>
-
-                <!-- Remaining List -->
-                <div class="holo-card results-card" data-aos="fade-left" data-aos-delay="100">
-                    <div class="card-shine"></div>
-                    <div class="card-content">
-                        <div class="card-header-modern">
-                            <span class="badge-pill pool">👥</span>
-                            <h2 class="card-title-modern">Pool</h2>
-                        </div>
-                        <div id="employeesList" class="results-list"></div>
-                    </div>
-                </div>
-
-            </section>
-
-        </main>
-
-        <!-- Footer -->
-        <footer class="app-footer" data-aos="fade-up">
-            <div class="footer-content">
-                <p class="footer-text">
-                    <span class="footer-icon">⚡</span>
-                    Quantum-Secure Randomization Engine
-                    <span class="footer-divider">•</span>
-                    Built with Next-Gen Web Technologies
-                </p>
+                <fieldset class="segmented">
+                    <legend class="visually-hidden" data-i18n="app.language">Language</legend>
+                    <label class="segmented__option">
+                        <input type="radio" name="language" id="langEnglish" value="english" checked>
+                        <span lang="en">English</span>
+                    </label>
+                    <label class="segmented__option">
+                        <input type="radio" name="language" id="langArabic" value="arabic">
+                        <span lang="ar">العربية</span>
+                    </label>
+                </fieldset>
             </div>
-        </footer>
 
+            <!-- Draw -->
+            <div class="view view--draw" data-view="draw">
+
+                <section class="stage" id="stage" aria-label="Draw stage" data-i18n-label="stage.label">
+                    <button class="btn stage__exit" id="exitPresentButton" type="button">
+                        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#minimize"/></svg>
+                        <span data-i18n="stage.exit">Exit full screen</span>
+                    </button>
+
+                    <!-- Blank ticket: load the employee list -->
+                    <div class="ticket ticket--upload" id="uploadTicket">
+                        <div class="ticket__body">
+                            <div>
+                                <h2 class="ticket__title" data-i18n="upload.title">Add your employee list</h2>
+                                <p id="uploadHint" data-i18n="upload.hint">Choose an Excel or CSV file, or drop it here. 10 MB at most.</p>
+                            </div>
+                            <div>
+                                <input class="visually-hidden" type="file" id="excelFile" accept=".xlsx,.xls,.csv"
+                                    aria-describedby="uploadHint uploadError">
+                                <label class="btn btn--primary" for="excelFile">
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#upload"/></svg>
+                                    <span id="uploadLabel">Choose a file</span>
+                                </label>
+                            </div>
+                            <div role="alert" id="uploadError"></div>
+                        </div>
+                        <div class="ticket__stub">
+                            <h3 class="ticket__label" data-i18n="upload.columns">Columns it needs</h3>
+                            <ul lang="en">
+                                <li><bdi>Employee ID</bdi></li>
+                                <li><bdi>English Name</bdi></li>
+                                <li><bdi>Arabic Name</bdi></li>
+                            </ul>
+                            <a href="sample_employees.xlsx" download data-i18n="upload.sample">Get the sample file</a>
+                        </div>
+                    </div>
+
+                    <!-- The ticket in the drum, then in the winner's hand -->
+                    <div class="ticket ticket--draw" id="drawTicket" hidden>
+                        <div class="ticket__body">
+                            <div class="ticket__content">
+                                <p class="ticket__name" id="ticketName"></p>
+                                <p class="ticket__second" id="ticketSecond"></p>
+                            </div>
+                        </div>
+                        <div class="ticket__stub">
+                            <p class="ticket__label" data-i18n="stage.winner">Winner</p>
+                            <p class="ticket__order" id="ticketOrder"></p>
+                            <p class="ticket__id" id="ticketId"></p>
+                        </div>
+                    </div>
+
+                    <button class="btn btn--stage" id="drawButton" type="button" hidden disabled>Draw a winner</button>
+                    <p class="stage__status" id="stageStatus" hidden></p>
+                    <p class="visually-hidden" id="stageAnnouncer" role="status"></p>
+                </section>
+
+                <div class="view__content summary" id="summary" hidden>
+                    <section aria-labelledby="summaryTitle">
+                        <div class="summary__head">
+                            <h2 id="summaryTitle" data-i18n="summary.title">This draw</h2>
+                        </div>
+                        <dl class="counts">
+                            <div>
+                                <dt data-i18n="summary.total">Employees</dt>
+                                <dd id="totalEmployees">0</dd>
+                            </div>
+                            <div>
+                                <dt data-i18n="summary.remaining">Left in the draw</dt>
+                                <dd id="remainingEmployees">0</dd>
+                            </div>
+                            <div>
+                                <dt data-i18n="summary.winners">Winners</dt>
+                                <dd id="totalWinners">0</dd>
+                            </div>
+                        </dl>
+                        <div class="meter" id="drawMeter" role="img">
+                            <div class="meter__fill"></div>
+                        </div>
+                        <div class="list-file">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#file-spreadsheet"/></svg>
+                            <div class="list-file__text">
+                                <p class="list-file__name"><bdi id="fileName"></bdi></p>
+                                <p class="list-file__detail" id="fileDetail"></p>
+                            </div>
+                        </div>
+                        <div class="list-actions">
+                            <button class="btn btn--secondary" type="button" data-action="replace">
+                                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#upload"/></svg>
+                                <span data-i18n="list.replace">Replace list</span>
+                            </button>
+                            <button class="btn btn--danger-quiet" id="resetButton" type="button" data-action="reset">
+                                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#rotate-ccw"/></svg>
+                                <span data-i18n="list.reset">Reset</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section aria-labelledby="latestTitle">
+                        <div class="summary__head">
+                            <h2 id="latestTitle" data-i18n="summary.latest">Latest winners</h2>
+                            <button class="btn btn--secondary" id="exportButton" type="button" data-action="export">
+                                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg>
+                                <span data-i18n="list.export">Export winners</span>
+                            </button>
+                        </div>
+                        <ol class="latest" id="latestWinners"></ol>
+                        <p class="latest__empty" id="latestEmpty" data-i18n="summary.latestEmpty">Winners appear here as you draw them.</p>
+                        <a class="btn" id="seeAllWinners" href="#winners" data-i18n="summary.seeAll" hidden>See all winners</a>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Winners -->
+            <div class="view" data-view="winners" hidden>
+                <div class="view__content">
+                    <div class="view__intro" id="winnersIntro" hidden>
+                        <p id="winnersSummary"></p>
+                        <button class="btn btn--primary" type="button" data-action="export">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg>
+                            <span data-i18n="list.export">Export winners</span>
+                        </button>
+                    </div>
+                    <div id="winnersTable" hidden></div>
+                    <div class="panel empty" id="winnersEmpty">
+                        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#trophy"/></svg>
+                        <h2 data-i18n="winners.empty">No winners yet</h2>
+                        <p data-i18n="winners.emptyHint">Draw a winner and they will be listed here, ready to export.</p>
+                        <a class="btn btn--primary" href="#draw" data-i18n="winners.goToDraw">Go to the draw</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Employees -->
+            <div class="view" data-view="employees" hidden>
+                <div class="view__content">
+                    <div class="view__intro" id="employeesIntro" hidden>
+                        <p><bdi id="employeesFile"></bdi></p>
+                        <button class="btn btn--secondary" type="button" data-action="replace">
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#upload"/></svg>
+                            <span data-i18n="list.replace">Replace list</span>
+                        </button>
+                    </div>
+                    <div id="employeesTable" hidden></div>
+                    <div class="panel empty" id="employeesEmpty">
+                        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#users"/></svg>
+                        <h2 data-i18n="employees.empty">No employee list loaded</h2>
+                        <p data-i18n="employees.emptyHint">Load an Excel or CSV file to see who is in the draw.</p>
+                        <button class="btn btn--primary" type="button" data-action="replace" data-i18n="upload.choose">Choose a file</button>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
 
-    <!-- Toast Notifications Container -->
-    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 99999;"></div>
-
-    <!-- Loading Overlay -->
-    <div id="loadingOverlay" class="loading-overlay">
-        <div class="loader-quantum">
-            <div class="quantum-ring"></div>
-            <div class="quantum-ring"></div>
-            <div class="quantum-ring"></div>
-            <div class="quantum-core"></div>
-        </div>
-        <p class="loading-text">Processing...</p>
-    </div>
-
-    <!-- Bootstrap 5 JS Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- SheetJS for Excel Reading -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-    <!-- AOS Animation Library -->
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script>AOS.init({ duration: 800, once: true, easing: 'ease-out-cubic' });</script>
-
-    <!-- Custom JavaScript Modules -->
-    <script type="module" src="js/app.js"></script>
-
+    <div class="toasts" id="toasts" role="status"></div>
 </body>
 
 </html>

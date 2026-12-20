@@ -13,11 +13,16 @@ export class Validator {
     
     static VALID_EXTENSIONS = ['.xlsx', '.xls', '.csv'];
     
-    static REQUIRED_COLUMNS = ['id', 'nameAr', 'nameEn'];
+    // Accepted header names for each required field (documented in README.md)
+    static COLUMN_NAMES = {
+        id: ['id', 'ID', 'Employee ID'],
+        nameAr: ['nameAr', 'Arabic Name', 'Name_AR'],
+        nameEn: ['nameEn', 'English Name', 'Name_EN']
+    };
     
     static validateFile(file) {
         if (!file) {
-            return { valid: false, error: 'No file selected' };
+            return { valid: false, code: 'noFile', error: 'No file selected' };
         }
         
         const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
@@ -25,6 +30,7 @@ export class Validator {
         if (!this.VALID_EXTENSIONS.includes(fileExtension)) {
             return {
                 valid: false,
+                code: 'fileType',
                 error: `Invalid file type. Please upload ${this.VALID_EXTENSIONS.join(', ')} files only.`
             };
         }
@@ -32,6 +38,7 @@ export class Validator {
         if (file.size > 10 * 1024 * 1024) {
             return {
                 valid: false,
+                code: 'fileSize',
                 error: 'File size must be less than 10MB'
             };
         }
@@ -43,6 +50,7 @@ export class Validator {
         if (!data || data.length === 0) {
             return {
                 valid: false,
+                code: 'empty',
                 error: 'Excel file is empty or has no valid data'
             };
         }
@@ -50,22 +58,25 @@ export class Validator {
         const firstRow = data[0];
         const missingColumns = [];
         
-        if (!firstRow.hasOwnProperty('id') && !firstRow.hasOwnProperty('ID') && 
-            !firstRow.hasOwnProperty('Employee ID')) {
+        const hasColumn = (names) => names.some(name => firstRow.hasOwnProperty(name));
+        
+        if (!hasColumn(this.COLUMN_NAMES.id)) {
             missingColumns.push('Employee ID');
         }
         
-        if (!firstRow.hasOwnProperty('nameAr') && !firstRow.hasOwnProperty('Arabic Name')) {
+        if (!hasColumn(this.COLUMN_NAMES.nameAr)) {
             missingColumns.push('Arabic Name');
         }
         
-        if (!firstRow.hasOwnProperty('nameEn') && !firstRow.hasOwnProperty('English Name')) {
+        if (!hasColumn(this.COLUMN_NAMES.nameEn)) {
             missingColumns.push('English Name');
         }
         
         if (missingColumns.length > 0) {
             return {
                 valid: false,
+                code: 'columns',
+                columns: missingColumns,
                 error: `Missing required columns: ${missingColumns.join(', ')}`
             };
         }
@@ -78,9 +89,9 @@ export class Validator {
         const seenIds = new Set();
         
         for (let row of rawData) {
-            const id = this.extractValue(row, ['id', 'ID', 'Employee ID']);
-            const nameAr = this.extractValue(row, ['nameAr', 'Arabic Name', 'Name_AR']);
-            const nameEn = this.extractValue(row, ['nameEn', 'English Name', 'Name_EN']);
+            const id = this.extractValue(row, this.COLUMN_NAMES.id);
+            const nameAr = this.extractValue(row, this.COLUMN_NAMES.nameAr);
+            const nameEn = this.extractValue(row, this.COLUMN_NAMES.nameEn);
             
             if (!id || !nameAr || !nameEn) continue;
             

@@ -1,267 +1,93 @@
-# 🎯 Draw Winner Application
+# Draw Winner
 
-A professional, elegant web application for conducting random employee draws with bilingual support (Arabic/English). Built with HTML5, CSS3, JavaScript, and Bootstrap 5.
+A web app for drawing random winners from an employee list, in English and Arabic. It runs entirely in the browser: the list is never uploaded.
 
-## ✨ Features
+## Run it
 
-### Core Functionality
-- **Excel File Import**: Upload employee lists from Excel (.xlsx, .xls) or CSV files
-- **Random Winner Selection**: Cryptographically secure random selection
-- **Automatic Removal**: Winners are automatically removed from the pool
-- **Bilingual Support**: Switch between English and Arabic display
-- **Export Winners**: Download winners list as Excel file
-- **Real-time Statistics**: Live tracking of total, remaining, and winners count
+The app uses JavaScript modules, so it needs a local web server. Opening `index.html` directly from disk will not work.
 
-### User Experience
-- 🎨 Luxury gold & purple gradient theme with glassmorphism design
-- ✨ Smooth animations and transitions
-- 🎊 Confetti celebration on winner selection
-- 📱 Fully responsive (mobile, tablet, desktop)
-- ♿ Accessible (keyboard navigation, ARIA labels)
-- 🌓 RTL support for Arabic language
-
-### Technical Features
-- Modular JavaScript architecture
-- No inline CSS or JavaScript
-- Drag & drop file upload
-- Client-side data validation
-- Secure random number generation
-- Toast notifications for user feedback
-- Loading indicators
-
-## 📋 Required Excel Format
-
-Your Excel file must contain these three columns (order doesn't matter):
-
-| Column Name Options | Description |
-|---------------------|-------------|
-| `Employee ID` / `ID` / `id` | Unique employee identifier |
-| `English Name` / `Name_EN` / `nameEn` | Employee name in English |
-| `Arabic Name` / `Name_AR` / `nameAr` | Employee name in Arabic |
-
-### Example:
-
-| Employee ID | English Name | Arabic Name |
-|-------------|--------------|-------------|
-| EMP001 | Ahmed Mohamed | أحمد محمد |
-| EMP002 | Sarah Johnson | سارة جونسون |
-| EMP003 | Fatima Ali | فاطمة علي |
-
-A sample file `sample_employees.xlsx` is included for testing.
-
-## 🚀 Getting Started
-
-### Option 1: Direct Browser Use
-1. Open `index.html` in a modern web browser
-2. Upload your Excel file
-3. Click "Start Draw" to select winners
-
-### Option 2: Local Server (Recommended)
 ```bash
-# Using Python
+# Python
 python -m http.server 8000
 
-# Using Node.js
-npx http-server
-
-# Then open: http://localhost:8000
+# or Node.js
+npx http-server -p 8000
 ```
 
-## 📁 Project Structure
+Then open http://localhost:8000. There is nothing to install or build.
+
+The spreadsheet reader (SheetJS) loads from a CDN, so the computer needs an internet connection when the page opens.
+
+## Use it
+
+1. **Load the list.** On the Draw page, choose an Excel or CSV file, or drop it anywhere in the window. `sample_employees.xlsx` is included for trying it out.
+2. **Present.** Press "Present full screen" to fill a projector with the ticket and the draw button. Press Esc to leave.
+3. **Draw.** Press "Draw a winner". Each winner is removed from the draw, so nobody wins twice.
+4. **Export.** Press "Export winners" to download an Excel file with the winners in the order drawn.
+
+The Winners page lists everyone drawn so far. The Employees page lists the whole list with each person's status. Both can be searched in either language and sorted.
+
+Nothing is saved between visits. Export the winners before closing or refreshing the page; the browser will warn you if you have not.
+
+## The employee file
+
+The first sheet needs these three columns, in any order:
+
+| Column | Also accepted |
+|--------|---------------|
+| `Employee ID` | `ID`, `id` |
+| `English Name` | `Name_EN`, `nameEn` |
+| `Arabic Name` | `Name_AR`, `nameAr` |
+
+Files can be `.xlsx`, `.xls` or `.csv`, up to 10 MB. Rows that are missing a value or repeat an ID are skipped, and the app tells you how many.
+
+## How winners are chosen
+
+Winners are picked with the browser's cryptographic random number generator (`crypto.getRandomValues`). The names that flick past during a draw are only for show: the winner is chosen after they stop.
+
+## Project structure
 
 ```
-draw-winner/
-├── index.html              # Main HTML file
-├── css/
-│   └── styles.css          # All styling and animations
-├── js/
-│   ├── app.js              # Main application logic
-│   ├── ui.js               # UI updates and animations
-│   ├── validation.js       # File and data validation
-│   ├── data-manager.js     # State management
-│   └── excel-reader.js     # Excel file parsing
-├── sample_employees.xlsx   # Sample data file
-└── README.md               # This file
+index.html              Page structure
+css/
+  tokens.css            Colours, type, spacing and other design tokens
+  base.css              Fonts, reset, element defaults
+  components.css        Buttons, tables, dialogs, toasts
+  layout.css            Sidebar, top bar, pages, print
+  draw.css              Stage, ticket, draw summary
+js/
+  app.js                Connects the draw logic to the interface
+  router.js             Draw, Winners and Employees pages
+  i18n.js               English and Arabic text
+  dom.js                Small DOM helpers
+  views/                One module per area of the interface
+  components/           Data table, dialog, toast, confetti
+assets/                 Fonts and icons
+data-manager.js         Employees, winners and the random draw
+excel-reader.js         Reading and writing spreadsheets
+validation.js           File and column checks
+tests/                  Unit tests
 ```
 
-## 🎮 How to Use
+The design system is described in [DESIGN.md](DESIGN.md).
 
-### Step 1: Upload Employee List
-1. Click the upload area or drag & drop your Excel file
-2. File will be validated and parsed automatically
-3. You'll see confirmation with employee count
+## Tests
 
-### Step 2: Select Display Language
-- Choose between English or Arabic
-- Interface direction will adjust automatically (LTR/RTL)
-
-### Step 3: Draw Winners
-1. Click "Start Draw" button
-2. Watch the animated selection process
-3. Winner is displayed with celebration effects
-4. Winner is automatically removed from the pool
-5. Repeat to draw more winners
-
-### Step 4: Manage Results
-- **Export Winners**: Download Excel file with all winners
-- **Reset All**: Clear all data and start fresh
-
-## 🔒 Data Privacy & Security
-
-- **All processing happens locally** in your browser
-- No data is sent to any server
-- Files are not stored anywhere
-- Secure random number generation using Web Crypto API
-- No tracking or analytics
-
-## 🎨 Design Philosophy
-
-This application features a **luxury raffle aesthetic** with:
-- **Playfair Display** for elegant headings
-- **Montserrat** for clean, readable body text
-- Gold and purple gradient background
-- Glassmorphism effects (frosted glass cards)
-- Smooth animations and micro-interactions
-- Professional color scheme suitable for corporate events
-
-## ✅ Browser Compatibility
-
-Tested and working on:
-- ✅ Chrome 90+
-- ✅ Firefox 88+
-- ✅ Safari 14+
-- ✅ Edge 90+
-
-## 🛠️ Technologies Used
-
-- **HTML5**: Semantic structure
-- **CSS3**: Modern styling, animations, grid, flexbox
-- **JavaScript ES6+**: Modules, async/await, classes
-- **Bootstrap 5**: Responsive grid and components
-- **SheetJS**: Excel file reading and writing
-- **Google Fonts**: Playfair Display, Montserrat
-
-## 🔧 Customization
-
-### Change Colors
-Edit CSS variables in `css/styles.css`:
-```css
-:root {
-    --primary-color: #d4af37;  /* Gold */
-    --accent-color: #ff6b6b;   /* Accent */
-    /* ... more colors */
-}
+```bash
+node --test
 ```
 
-### Change Fonts
-Update Google Fonts link in `index.html` and CSS variables:
-```css
-:root {
-    --font-display: 'Your Display Font', serif;
-    --font-body: 'Your Body Font', sans-serif;
-}
-```
+## Troubleshooting
 
-## 📝 Application Logic Flow
+| Problem | What to do |
+|---------|------------|
+| The page loads but nothing responds | Open it through a web server, not directly from disk |
+| "The spreadsheet reader did not load" | Check the internet connection and refresh |
+| "Missing columns" | Put the three column names above in the first row of the first sheet |
+| Arabic names look wrong from a CSV | Save the file as "CSV UTF-8" or as `.xlsx` |
 
-```
-1. User uploads Excel file
-   ↓
-2. File validation (type, size)
-   ↓
-3. Parse Excel data
-   ↓
-4. Data validation (required columns)
-   ↓
-5. Normalize data (trim, deduplicate)
-   ↓
-6. Build employees array
-   ↓
-7. User clicks "Draw Winner"
-   ↓
-8. Generate secure random index
-   ↓
-9. Select winner from array
-   ↓
-10. Remove winner from employees
-    ↓
-11. Add to winners list
-    ↓
-12. Update UI with animations
-    ↓
-13. Repeat steps 7-12 as needed
-```
+## Credits
 
-## 🎯 Best Practices Implemented
-
-### HTML
-✅ Semantic tags (header, main, section, footer)
-✅ Only one h1 per page
-✅ All images have alt attributes
-✅ Labels for all form inputs
-✅ Valid HTML structure
-✅ Meta viewport for responsive design
-
-### CSS
-✅ CSS variables for colors and spacing
-✅ Mobile-first responsive design
-✅ No inline styles
-✅ Minimal use of !important
-✅ Modern layouts (Flexbox/Grid)
-✅ Smooth transitions and animations
-
-### JavaScript
-✅ Modular architecture
-✅ No inline JavaScript
-✅ Event listeners instead of inline handlers
-✅ Proper error handling (try/catch)
-✅ No console.log in production
-✅ Secure random generation
-
-### Accessibility
-✅ Keyboard navigation support
-✅ ARIA labels where needed
-✅ Good color contrast
-✅ Focus indicators
-✅ Screen reader friendly
-
-### Performance
-✅ Minified external libraries via CDN
-✅ Lazy loading for images
-✅ Optimized animations
-✅ Efficient DOM updates
-
-## 🐛 Troubleshooting
-
-**File upload fails:**
-- Check file format (.xlsx, .xls, or .csv)
-- Ensure required columns are present
-- File size must be under 10MB
-
-**Winners not showing:**
-- Check browser console for errors
-- Ensure JavaScript is enabled
-- Try refreshing the page
-
-**Arabic text not displaying correctly:**
-- Ensure your Excel file has UTF-8 encoding
-- Try selecting Arabic language option
-
-## 📄 License
+[SheetJS](https://sheetjs.com) reads and writes spreadsheets. [Readex Pro](https://github.com/ThomasJockin/readexpro) is used under the SIL Open Font License. Icons are from [Lucide](https://lucide.dev), ISC License.
 
 This project is free to use for personal and commercial purposes.
-
-## 🤝 Contributing
-
-Feel free to customize and enhance this application for your needs!
-
-## 📧 Support
-
-For issues or questions, please check:
-1. This README file
-2. Browser console for error messages
-3. Sample Excel file for correct format
-
----
-
-Built with ❤️ using modern web technologies

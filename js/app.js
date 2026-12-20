@@ -1,242 +1,263 @@
 // ===================================
 // MAIN APPLICATION MODULE
-// Orchestrates all application logic
+// Connects the draw logic to the interface
 // ===================================
 
-import { UI } from '../ui.js';
 import { Validator } from '../validation.js';
 import { DataManager } from '../data-manager.js';
 import { ExcelReader } from '../excel-reader.js';
+import { $ } from './dom.js';
+import { t, setLocale, translateDocument } from './i18n.js';
+import { Router } from './router.js';
+import { DrawView } from './views/draw-view.js';
+import { WinnersView, EmployeesView } from './views/people-views.js';
+import { showToast } from './components/toast.js';
+import { confirmDialog } from './components/confirm-dialog.js';
+
+const LOCALES = { english: 'en', arabic: 'ar' };
 
 class DrawWinnerApp {
-    
+
     constructor() {
         this.dataManager = new DataManager();
-        this.currentLanguage = 'english';
         this.isDrawing = false;
-        
-        this.initializeElements();
+        this.isLoading = false;
+        this.uploadError = null;
+        this.fileName = '';
+        this.skipped = 0;
+        this.hasUnexportedWinners = false;
+
+        this.fileInput = $('#excelFile');
+        this.drawView = new DrawView();
+        this.winnersView = new WinnersView();
+        this.employeesView = new EmployeesView();
+        this.router = new Router(() => this.render());
+
         this.attachEventListeners();
-        this.initializeUI();
+
+        // Browsers may restore the language choice when the page is refreshed.
+        this.handleLanguageChange($('input[name="language"]:checked').value);
     }
-    
-    initializeElements() {
-        this.elements = {
-            fileInput: document.getElementById('excelFile'),
-            uploadArea: document.getElementById('uploadArea'),
-            drawButton: document.getElementById('drawButton'),
-            resetButton: document.getElementById('resetButton'),
-            exportButton: document.getElementById('exportButton'),
-            langEnglish: document.getElementById('langEnglish'),
-            langArabic: document.getElementById('langArabic')
+
+    attachEventListeners() {
+        this.fileInput.addEventListener('change', () => {
+            const [file] = this.fileInput.files;
+            if (file) this.handleFileUpload(file);
+        });
+        this.drawView.setupDragAndDrop((file) => this.handleFileUpload(file));
+
+        $('#drawButton').addEventListener('click', () => this.handleDraw());
+
+        const actions = {
+            replace: () => this.fileInput.click(),
+            reset: () => this.handleReset(),
+            export: () => this.handleExport()
+        };
+        for (const button of document.querySelectorAll('[data-action]')) {
+            button.addEventListener('click', actions[button.dataset.action]);
+        }
+
+        for (const radio of document.querySelectorAll('input[name="language"]')) {
+            radio.addEventListener('change', () => this.handleLanguageChange(radio.value));
+        }
+
+        // Nothing is saved between visits, so closing the page would lose the results.
+        addEventListener('beforeunload', (event) => {
+            if (this.hasUnexportedWinners) event.preventDefault();
+        });
+    }
+
+    getState() {
+        return {
+            total: this.dataManager.getTotalCount(),
+            remaining: this.dataManager.getRemainingCount(),
+            employees: this.dataManager.getEmployees(),
+            winners: this.dataManager.getWinners(),
+            isDrawing: this.isDrawing,
+            isLoading: this.isLoading,
+            uploadError: this.uploadError,
+            fileName: this.fileName,
+            skipped: this.skipped
         };
     }
-    
-    attachEventListeners() {
-        this.elements.fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                this.handleFileUpload(e.target.files[0]);
-            }
-        });
-        
-        UI.setupDragAndDrop(
-            this.elements.uploadArea,
-            this.elements.fileInput,
-            (file) => this.handleFileUpload(file)
-        );
-        
-        this.elements.drawButton.addEventListener('click', () => {
-            this.handleDraw();
-        });
-        
-        this.elements.resetButton.addEventListener('click', () => {
-            this.handleReset();
-        });
-        
-        this.elements.exportButton.addEventListener('click', () => {
-            this.handleExport();
-        });
-        
-        this.elements.langEnglish.addEventListener('change', () => {
-            this.handleLanguageChange('english');
-        });
-        
-        this.elements.langArabic.addEventListener('change', () => {
-            this.handleLanguageChange('arabic');
-        });
-    }
-    
-    initializeUI() {
-        UI.updateStats(0, 0, 0);
-        UI.displayEmployeesList([], this.currentLanguage);
-        UI.displayWinnersList([], this.currentLanguage);
-        UI.updateDrawButton(false);
-        UI.updateActionButtons(false);
-    }
-    
-    async handleFileUpload(file) {
-        const validation = Validator.validateFile(file);
-        
-        if (!validation.valid) {
-            UI.showToast(validation.error, 'error');
-            this.elements.fileInput.value = '';
-            return;
+
+    render() {
+        const state = this.getState();
+        const hasData = this.dataManager.hasData();
+        const { current } = this.router;
+
+        this.drawView.render(state);
+        if (current === 'winners') this.winnersView.render(state);
+        if (current === 'employees') this.employeesView.render(state);
+
+        $('#presentButton').hidden = !hasData || current !== 'draw';
+        $('#navWinners').textContent = state.winners.length || '';
+        $('#navEmployees').textContent = state.total || '';
+
+        for (const button of document.querySelectorAll('[data-action]')) {
+            button.disabled = this.isDrawing
+                || (button.dataset.action === 'export' && state.winners.length === 0);
         }
-        
+    }
+
+    async handleFileUpload(file) {
+        if (this.isDrawing || this.isLoading || this.drawView.isPresenting) return;
+
+        this.uploadError = null;
+        this.isLoading = true;
+        this.render();
+
         try {
-            UI.showLoading(true);
-            
-            const rawData = await ExcelReader.readFile(file);
-            
-            const dataValidation = Validator.validateData(rawData);
-            if (!dataValidation.valid) {
-                UI.showToast(dataValidation.error, 'error');
-                this.elements.fileInput.value = '';
+            const result = await this.readEmployees(file);
+
+            if (result.error) {
+                this.showUploadError(result.error);
                 return;
             }
-            
-            const normalizedData = Validator.normalizeData(rawData);
-            
-            if (normalizedData.length === 0) {
-                UI.showToast('No valid employee records found in the file', 'error');
-                this.elements.fileInput.value = '';
+
+            if (this.dataManager.getWinnersCount() > 0 && !await this.confirmReplace(file.name)) {
                 return;
             }
-            
-            this.dataManager.loadEmployees(normalizedData);
-            
-            this.updateUIAfterLoad(file.name);
-            
-            UI.showToast(`Successfully loaded ${normalizedData.length} employees`, 'success');
-            
+
+            this.loadList(file.name, result);
+
         } catch (error) {
             console.error('File upload error:', error);
-            UI.showToast('Failed to read Excel file. Please check the file format.', 'error');
-            this.elements.fileInput.value = '';
+            this.showUploadError(t('error.read'));
         } finally {
-            UI.showLoading(false);
+            this.isLoading = false;
+            // Cleared so that choosing the same file again still counts as a change.
+            this.fileInput.value = '';
+            this.render();
         }
     }
-    
-    updateUIAfterLoad(fileName) {
-        const total = this.dataManager.getTotalCount();
-        const remaining = this.dataManager.getRemainingCount();
-        const winners = this.dataManager.getWinnersCount();
-        
-        UI.updateStats(total, remaining, winners);
-        UI.displayFileInfo(fileName, total);
-        UI.displayEmployeesList(this.dataManager.getEmployees(), this.currentLanguage);
-        UI.displayWinnersList(this.dataManager.getWinners(), this.currentLanguage);
-        UI.updateDrawButton(this.dataManager.canDraw());
-        UI.updateActionButtons(this.dataManager.hasData());
-        UI.clearWinnerDisplay();
+
+    /** Returns the valid employees and how many rows were left out, or a message to show. */
+    async readEmployees(file) {
+        const validation = Validator.validateFile(file);
+        if (!validation.valid) return { error: t(`error.${validation.code}`) };
+
+        if (typeof XLSX === 'undefined') return { error: t('error.reader') };
+
+        const rawData = await ExcelReader.readFile(file);
+
+        const dataValidation = Validator.validateData(rawData);
+        if (!dataValidation.valid) {
+            return { error: t(`error.${dataValidation.code}`, { columns: dataValidation.columns?.join(', ') }) };
+        }
+
+        const employees = Validator.normalizeData(rawData);
+        if (employees.length === 0) return { error: t('error.noRecords') };
+
+        return { employees, skipped: rawData.length - employees.length };
     }
-    
+
+    /** With no list yet the message belongs on the upload ticket; otherwise it floats. */
+    showUploadError(message) {
+        if (this.dataManager.hasData() || this.router.current !== 'draw') {
+            showToast(message, 'error');
+        } else {
+            this.uploadError = message;
+        }
+    }
+
+    confirmReplace(fileName) {
+        return confirmDialog({
+            title: t('dialog.replace.title'),
+            body: t('dialog.replace.body', { file: fileName, count: this.dataManager.getWinnersCount() }),
+            confirm: t('dialog.replace.confirm')
+        });
+    }
+
+    loadList(fileName, { employees, skipped }) {
+        this.dataManager.loadEmployees(employees);
+        this.startOver(fileName, skipped);
+
+        const loaded = t('list.loaded', { count: employees.length });
+        if (skipped > 0) showToast(`${loaded}. ${t('list.skipped', { count: skipped })}`, 'warning');
+        else showToast(loaded, 'success');
+    }
+
+    startOver(fileName = '', skipped = 0) {
+        this.fileName = fileName;
+        this.skipped = skipped;
+        this.hasUnexportedWinners = false;
+        this.drawView.clearAnnouncement();
+        this.winnersView.resetTable();
+        this.employeesView.resetTable();
+    }
+
     async handleDraw() {
-        if (this.isDrawing || !this.dataManager.canDraw()) {
-            return;
-        }
-        
+        if (this.isDrawing || !this.dataManager.canDraw()) return;
+
         this.isDrawing = true;
         this.dataManager.lock();
-        UI.updateDrawButton(false);
-        
+        this.drawView.clearAnnouncement();
+        this.render();
+
+        let winner = null;
+
         try {
-            await this.animateDrawing();
-            
-            const winner = this.dataManager.drawWinner();
-            
-            this.updateUIAfterDraw(winner);
-            
-            UI.showToast(`Winner selected: ${this.currentLanguage === 'arabic' ? winner.nameAr : winner.nameEn}`, 'success');
-            
+            await this.drawView.roll(this.dataManager.getEmployees(), this.dataManager.getWinnersCount() + 1);
+            winner = this.dataManager.drawWinner();
+            this.hasUnexportedWinners = true;
         } catch (error) {
             console.error('Draw error:', error);
-            UI.showToast(error.message || 'Failed to draw winner', 'error');
+            showToast(t('error.draw'), 'error');
         } finally {
             this.isDrawing = false;
             this.dataManager.unlock();
-            UI.updateDrawButton(this.dataManager.canDraw());
+            this.render();
         }
+
+        if (winner) this.drawView.reveal(winner, this.dataManager.getWinnersCount());
     }
-    
-    async animateDrawing() {
-        const button = this.elements.drawButton;
-        const originalText = button.querySelector('.button-text').textContent;
-        
-        const messages = ['Shuffling...', 'Randomizing...', 'Selecting...'];
-        
-        for (let i = 0; i < messages.length; i++) {
-            await this.sleep(400);
-            button.querySelector('.button-text').textContent = messages[i];
-        }
-        
-        await this.sleep(400);
-        button.querySelector('.button-text').textContent = originalText;
-    }
-    
-    sleep(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
-    }
-    
-    updateUIAfterDraw(winner) {
-        const total = this.dataManager.getTotalCount();
-        const remaining = this.dataManager.getRemainingCount();
-        const winners = this.dataManager.getWinnersCount();
-        
-        UI.updateStats(total, remaining, winners);
-        UI.displayWinner(winner, this.currentLanguage);
-        UI.displayEmployeesList(this.dataManager.getEmployees(), this.currentLanguage);
-        UI.displayWinnersList(this.dataManager.getWinners(), this.currentLanguage);
-        UI.updateActionButtons(this.dataManager.hasData());
-    }
-    
-    handleReset() {
-        if (!confirm('Are you sure you want to reset? This will clear all winners and employee data.')) {
-            return;
-        }
-        
+
+    async handleReset() {
+        const confirmed = await confirmDialog({
+            title: t('dialog.reset.title'),
+            body: t('dialog.reset.body'),
+            confirm: t('dialog.reset.confirm')
+        });
+        if (!confirmed) return;
+
         this.dataManager.reset();
-        this.elements.fileInput.value = '';
-        
-        this.initializeUI();
-        
-        const fileInfo = document.getElementById('fileInfo');
-        fileInfo.classList.remove('show');
-        
-        UI.showToast('Application reset successfully', 'info');
+        this.startOver();
+        this.render();
+        this.fileInput.focus();
+
+        showToast(t('toast.reset'), 'info');
     }
-    
+
     handleExport() {
         if (this.dataManager.getWinnersCount() === 0) {
-            UI.showToast('No winners to export', 'warning');
+            showToast(t('error.noWinners'), 'warning');
             return;
         }
-        
+
         try {
-            const winnersData = this.dataManager.exportWinners();
-            ExcelReader.createExcelFromWinners(winnersData);
-            
-            UI.showToast('Winners exported successfully', 'success');
-            
+            ExcelReader.createExcelFromWinners(this.dataManager.exportWinners());
+            this.hasUnexportedWinners = false;
+            showToast(t('toast.exported'), 'success');
         } catch (error) {
             console.error('Export error:', error);
-            UI.showToast('Failed to export winners', 'error');
+            showToast(t('error.export'), 'error');
         }
     }
-    
+
     handleLanguageChange(language) {
-        this.currentLanguage = language;
-        
-        UI.setDirection(language);
-        
-        if (this.dataManager.hasData()) {
-            UI.displayEmployeesList(this.dataManager.getEmployees(), this.currentLanguage);
-            UI.displayWinnersList(this.dataManager.getWinners(), this.currentLanguage);
-        }
+        const locale = LOCALES[language];
+        setLocale(locale);
+        document.documentElement.lang = locale;
+        document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+
+        // An error already on screen was written in the previous language.
+        this.uploadError = null;
+        this.winnersView.changeLanguage();
+        this.employeesView.changeLanguage();
+        translateDocument();
+        this.router.show();
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    new DrawWinnerApp();
-});
+new DrawWinnerApp();

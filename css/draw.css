@@ -1,0 +1,500 @@
+/* The stage, the ticket and the summary beneath them */
+
+/* Stage --------------------------------------------------------------------------- */
+
+.stage {
+    --focus: var(--neutral-0);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    gap: var(--space-8);
+    min-height: min(34rem, 72dvh);
+    margin-inline: calc(var(--gutter) * -1);
+    padding: var(--space-10) var(--gutter);
+    background: var(--surface-stage);
+    color: var(--text-on-stage);
+    overflow: hidden;
+}
+
+/* No list yet: there is nothing below the stage, so it takes the rest of the page */
+.stage--fill {
+    min-height: calc(100dvh - var(--topbar-height) - var(--bottom-bar-height) - env(safe-area-inset-bottom));
+    margin-block-end: calc(var(--view-end) * -1);
+}
+
+.stage__status {
+    min-height: 1.5em;
+    color: var(--text-on-stage-muted);
+    text-align: center;
+}
+
+.stage__exit {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-end: var(--space-4);
+    display: none;
+    color: var(--text-on-stage);
+}
+
+.stage__exit:hover {
+    background: var(--pine-800);
+}
+
+/* Presenting: only the stage is left, filling the projector */
+.is-presenting {
+    overflow: hidden;
+}
+
+.is-presenting .stage {
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-present);
+    gap: var(--space-10);
+    margin: 0;
+    overflow: hidden auto;
+}
+
+.is-presenting .stage__exit {
+    display: inline-flex;
+}
+
+.is-presenting .stage__status {
+    font-size: var(--text-xl);
+}
+
+/* Ticket: a body and a stub joined along a perforation ------------------------------ */
+
+.ticket {
+    --focus: var(--pine-900);
+    --notch: 13px;
+    --paper: var(--surface-ticket);
+    --cut: #0000 calc(var(--notch) - 0.5px), #000 var(--notch);
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: min(100%, 24rem);
+    color: var(--text-on-ticket);
+}
+
+/* Stacked on phones: the perforation runs across */
+.ticket__body,
+.ticket__stub {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: var(--space-8) var(--space-6);
+    background: var(--paper);
+    mask-repeat: no-repeat;
+    mask-composite: intersect;
+    transition: background-color var(--duration-fast);
+}
+
+.ticket__body {
+    min-height: 13rem;
+    border-radius: var(--radius-ticket) var(--radius-ticket) 0 0;
+    mask-image: radial-gradient(circle at 0 100%, var(--cut)), radial-gradient(circle at 100% 100%, var(--cut));
+}
+
+.ticket__stub {
+    padding-block: var(--space-5);
+    border-radius: 0 0 var(--radius-ticket) var(--radius-ticket);
+    mask-image: radial-gradient(circle at 0 0, var(--cut)), radial-gradient(circle at 100% 0, var(--cut));
+}
+
+.ticket__stub::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline: calc(var(--notch) + 6px);
+    border-block-start: 3px dotted var(--surface-stage);
+}
+
+.ticket__content {
+    container-type: inline-size;
+}
+
+/* --chars is the longest line the name needs, so a name fills the ticket without overflowing */
+.ticket__name {
+    max-width: none;
+    font-size: clamp(1.625rem, calc(100cqi / (var(--chars, 14) * 0.62)), var(--text-name));
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+
+.ticket__name:lang(ar) {
+    letter-spacing: 0;
+    line-height: 1.35;
+}
+
+.ticket__second {
+    min-height: 1.4em;
+    margin-block-start: var(--space-2);
+    color: var(--text-on-ticket-muted);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-medium);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.ticket__label {
+    font-weight: var(--weight-medium);
+}
+
+.ticket__order {
+    font-size: var(--text-2xl);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-bold);
+    line-height: 1.1;
+}
+
+.ticket__id {
+    min-height: 1.55em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.ticket--draw .ticket__stub {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+    .ticket {
+        --seam-body: 100%;
+        --seam-stub: 0;
+        grid-template-columns: minmax(0, 1fr) minmax(11rem, 27%);
+        /* Leaves room for the stub to tear away on narrow screens */
+        width: min(100% - 2.5rem, 58rem);
+    }
+
+    [dir="rtl"] .ticket {
+        --seam-body: 0;
+        --seam-stub: 100%;
+    }
+
+    .ticket__body {
+        min-height: 18rem;
+        padding: var(--space-10);
+        border-radius: 0;
+        border-start-start-radius: var(--radius-ticket);
+        border-end-start-radius: var(--radius-ticket);
+        mask-image: radial-gradient(circle at var(--seam-body) 0, var(--cut)), radial-gradient(circle at var(--seam-body) 100%, var(--cut));
+    }
+
+    .ticket__stub {
+        padding: var(--space-8) var(--space-6);
+        border-radius: 0;
+        border-start-end-radius: var(--radius-ticket);
+        border-end-end-radius: var(--radius-ticket);
+        mask-image: radial-gradient(circle at var(--seam-stub) 0, var(--cut)), radial-gradient(circle at var(--seam-stub) 100%, var(--cut));
+    }
+
+    .ticket__stub::before {
+        inset-block: calc(var(--notch) + 6px);
+        inset-inline: -1px auto;
+        border-block-start: 0;
+        border-inline-start: 3px dotted var(--surface-stage);
+    }
+
+    .ticket--draw .ticket__stub {
+        display: flex;
+        align-items: flex-start;
+        gap: 0;
+    }
+
+    .ticket--draw .ticket__order {
+        font-size: 5rem;
+    }
+
+    .ticket--draw .ticket__id {
+        margin-block-start: var(--space-2);
+        font-size: var(--text-lg);
+        font-weight: var(--weight-medium);
+    }
+}
+
+/* Winner: the stub tears off along the perforation */
+.ticket--torn .ticket__stub {
+    --tear: translateY(12px) rotate(-1.5deg);
+    transform: var(--tear);
+}
+
+.ticket--landing .ticket__stub {
+    animation: tear var(--duration-reveal) var(--ease-out) backwards;
+}
+
+.ticket--landing .ticket__content {
+    animation: land var(--duration-reveal) var(--ease-out);
+}
+
+@media (min-width: 640px) {
+    .ticket--torn .ticket__stub {
+        --tear: translate(16px, 6px) rotate(3deg);
+        transform-origin: 0 100%;
+    }
+
+    [dir="rtl"] .ticket--torn .ticket__stub {
+        --tear: translate(-16px, 6px) rotate(-3deg);
+        transform-origin: 100% 100%;
+    }
+}
+
+@keyframes tear {
+    from {
+        transform: none;
+    }
+}
+
+@keyframes land {
+    from {
+        transform: scale(1.06);
+    }
+}
+
+@media (min-width: 1024px) {
+    .is-presenting .ticket {
+        --text-name: 9rem;
+        width: min(94%, 92rem);
+    }
+
+    .is-presenting .ticket__body {
+        min-height: 48dvh;
+        padding: var(--space-12) 4rem;
+    }
+
+    .is-presenting .ticket__second {
+        font-size: 2.75rem;
+    }
+
+    .is-presenting .ticket__stub {
+        padding-inline: var(--space-10);
+    }
+
+    .is-presenting .ticket__label,
+    .is-presenting .ticket--draw .ticket__id {
+        font-size: var(--text-2xl);
+    }
+
+    .is-presenting .ticket--draw .ticket__order {
+        font-size: 9rem;
+    }
+}
+
+/* Phones on their side: keep the ticket and the button on screen together */
+@media (min-width: 640px) and (max-height: 480px) {
+    .stage,
+    .is-presenting .stage {
+        gap: var(--space-4);
+        padding-block: var(--space-4);
+    }
+
+    .stage__exit {
+        inset-block: auto var(--space-4);
+    }
+
+    .ticket {
+        --text-name: 2.75rem;
+    }
+
+    .ticket__body {
+        min-height: 11rem;
+        padding: var(--space-5) var(--space-8);
+    }
+
+    .ticket__stub {
+        padding-block: var(--space-5);
+    }
+
+    .ticket--draw .ticket__order {
+        font-size: 3rem;
+    }
+}
+
+/* Blank ticket: where the employee list is dropped ------------------------------------ */
+
+.ticket--upload .ticket__body {
+    align-items: flex-start;
+    gap: var(--space-5);
+}
+
+.ticket--upload .ticket__title {
+    font-size: var(--text-2xl);
+}
+
+.ticket--upload .ticket__body p {
+    margin-block-start: var(--space-2);
+}
+
+.ticket--upload .ticket__stub {
+    gap: var(--space-2);
+}
+
+.ticket--upload .ticket__stub li {
+    font-weight: var(--weight-bold);
+}
+
+.ticket--upload .ticket__stub a {
+    padding-block: var(--space-1);
+    color: inherit;
+    font-size: var(--text-sm);
+}
+
+.ticket--upload.is-dragging {
+    --paper: var(--surface-ticket-active);
+}
+
+.ticket--upload input:focus-visible + .btn {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.ticket--upload[aria-busy="true"] .btn {
+    background: var(--action-active);
+    pointer-events: none;
+}
+
+.ticket__error {
+    display: flex;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--neutral-0);
+    color: var(--danger);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+}
+
+/* Confetti: scraps of ticket paper ------------------------------------------------------- */
+
+.scrap {
+    position: absolute;
+    inset-block-start: 0;
+    left: 0;
+    width: 12px;
+    height: 18px;
+    border-radius: 2px;
+    pointer-events: none;
+}
+
+/* Summary under the stage ------------------------------------------------------------------ */
+
+.summary {
+    display: grid;
+    gap: var(--space-8);
+    margin-block-start: var(--space-8);
+}
+
+.summary__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: var(--control-md);
+}
+
+.counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-8);
+    margin-block: var(--space-3) var(--space-4);
+}
+
+.counts div {
+    display: flex;
+    flex-direction: column-reverse;
+}
+
+.counts dt {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.counts dd {
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
+}
+
+.list-file {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-block-start: var(--space-5);
+}
+
+.list-file .icon {
+    margin-block-start: 0.125rem;
+    color: var(--text-muted);
+}
+
+.list-file__text {
+    min-width: 0;
+}
+
+.list-file__name {
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+}
+
+.list-file__detail {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.list-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+}
+
+.latest li {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+    border-block-end: var(--border);
+}
+
+.latest__order {
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-bold);
+}
+
+.latest__name {
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+}
+
+.latest__id {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.latest__empty {
+    padding-block: var(--space-3);
+    color: var(--text-muted);
+}
+
+@media (min-width: 1024px) {
+    .stage--fill {
+        min-height: calc(100dvh - var(--topbar-height));
+    }
+}
+
+@media (min-width: 900px) {
+    .summary {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: var(--space-12);
+    }
+}
